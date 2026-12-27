@@ -19,12 +19,12 @@ scored by MPPM (gamma = 10) over eight UTC calendar-day splits.
   a mean-reversion trim when a sharp 15-minute counter-move fights the
   4h trend. Long or short, whichever the tape says.
 - **Sizing**: gross exposure scales with signal strength, capped near
-  1.2x equity (0.45x per asset), orders chunked at $250 — far under the
+  1.6x equity (0.60x per asset), orders chunked at $50 — far under the
   25%-of-equity single-order cap. Adverse funding above 0.01%/h cuts an
   asset's target by 30%.
 - **UTC-day risk rails** (gamma = 10 punishes big daily swings): profit
-  lock at +$300, trailing lock armed at +$180 keeping 60% of the peak,
-  targets halved at -$180, hard stop at -$300. A lock or stop flattens
+  lock at +$350, trailing lock armed at +$200 keeping 60% of the peak,
+  targets halved at -$200, hard stop at -$350. A lock or stop flattens
   the book and halts re-entry until the next UTC day. The book is
   flattened 20 minutes before the deadline; leverage stays far from
   any liquidation.

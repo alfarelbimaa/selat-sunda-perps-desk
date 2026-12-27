@@ -9,13 +9,13 @@ Strategy (fresh, written for this race):
   the 24h mark-vs-prev-day move (Hyperliquid public API, no key).
   A deadband keeps weak signals flat; a sharp 15m counter-move against
   the 4h trend trims size (mean-reversion guard).
-- Gross target scales with signal strength, capped near 1.2x equity,
-  per-asset cap 0.45x. Orders are chunked at $500 so no single order
+- Gross target scales with signal strength, capped near 1.6x equity,
+  per-asset cap 0.60x. Orders are chunked at $50 so no single order
   approaches the 25%-of-equity cap and the tagged-order count stays high.
 - Adverse funding above 0.01%/h cuts that asset's target by 30%.
 - UTC-day risk rails (MPPM gamma=10 punishes big daily swings):
-  profit lock +$300, trailing lock (arm +$180, keep 60% of peak),
-  halve targets at -$180, hard stop -$300. A lock/stop flattens the
+  profit lock +$350, trailing lock (arm +$200, keep 60% of peak),
+  halve targets at -$200, hard stop -$350. A lock/stop flattens the
   book and halts re-entry until the next UTC day.
 - Flatten and stop for good 20 minutes before the race deadline.
 - Every race order is tagged mf1.<commit8>.<n> with a persistent,
@@ -41,17 +41,17 @@ STATE_PATH = Path(os.environ.get("BOT_STATE", "bot-state.json"))
 DEADLINE = datetime(2027, 1, 2, 23, 48, tzinfo=timezone.utc)
 
 UNIVERSE = [("BTC", 0.30), ("ETH", 0.25), ("SOL", 0.20), ("XRP", 0.15), ("HYPE", 0.10)]
-GROSS_CAP = 1.20          # x equity, all assets together
-ASSET_CAP = 0.45          # x equity, single asset
-CHUNK = 250.0             # USD per order
-MIN_DELTA = 400.0         # ignore smaller rebalances
+GROSS_CAP = 1.60          # x equity, all assets together
+ASSET_CAP = 0.60          # x equity, single asset
+CHUNK = 50.0             # USD per order
+MIN_DELTA = 150.0         # ignore smaller rebalances
 POLL_SEC = 60
 REBALANCE_SEC = 900
-LOCK_PROFIT = 300.0
-TRAIL_ARM = 180.0
+LOCK_PROFIT = 350.0
+TRAIL_ARM = 200.0
 TRAIL_KEEP = 0.60
-HALVE_AT = -180.0
-STOP_AT = -300.0
+HALVE_AT = -200.0
+STOP_AT = -350.0
 QTY_INCREMENT = {"BTC-PERP.HYPERLIQUID": 0.00001, "ETH-PERP.HYPERLIQUID": 0.0001,
                  "SOL-PERP.HYPERLIQUID": 0.01, "XRP-PERP.HYPERLIQUID": 1.0,
                  "HYPE-PERP.HYPERLIQUID": 0.01}
@@ -125,7 +125,7 @@ def signal(coin: str, snap: dict) -> float:
         score *= 0.4
     if abs(score) < 0.0012:
         return 0.0
-    return max(-1.0, min(1.0, score / 0.01))
+    return max(-1.0, min(1.0, score / 0.007))
 
 
 def account_and_positions():
@@ -164,10 +164,10 @@ def place(st: dict, symbol: str, side: str, notional: float, price: float) -> bo
 
 
 def move_toward(st: dict, symbol: str, current_usd: float, target_usd: float,
-                price: float) -> None:
+                price: float, chunk: float = CHUNK) -> None:
     delta = target_usd - current_usd
     while abs(delta) >= MIN_DELTA:
-        step = min(CHUNK, abs(delta))
+        step = min(chunk, abs(delta))
         if not place(st, symbol, "buy" if delta > 0 else "sell", step, price):
             return
         delta -= math.copysign(step, delta)
@@ -182,7 +182,7 @@ def flatten(st: dict, pos: dict, snap: dict, why: str) -> None:
         qty = pos.get(symbol, 0.0)
         price = snap.get(coin, {}).get("mark", 0)
         if qty != 0 and price > 0:
-            move_toward(st, symbol, qty * price, 0.0, price)
+            move_toward(st, symbol, qty * price, 0.0, price, chunk=1000.0)
 
 
 def main() -> int:
