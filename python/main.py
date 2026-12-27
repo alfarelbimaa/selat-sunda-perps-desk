@@ -43,8 +43,8 @@ DEADLINE = datetime(2027, 1, 2, 23, 48, tzinfo=timezone.utc)
 UNIVERSE = [("BTC", 0.30), ("ETH", 0.25), ("SOL", 0.20), ("XRP", 0.15), ("HYPE", 0.10)]
 GROSS_CAP = 1.20          # x equity, all assets together
 ASSET_CAP = 0.45          # x equity, single asset
-CHUNK = 500.0             # USD per order
-MIN_DELTA = 700.0         # ignore smaller rebalances
+CHUNK = 250.0             # USD per order
+MIN_DELTA = 400.0         # ignore smaller rebalances
 POLL_SEC = 60
 REBALANCE_SEC = 900
 LOCK_PROFIT = 300.0
@@ -52,6 +52,9 @@ TRAIL_ARM = 180.0
 TRAIL_KEEP = 0.60
 HALVE_AT = -180.0
 STOP_AT = -300.0
+QTY_INCREMENT = {"BTC-PERP.HYPERLIQUID": 0.00001, "ETH-PERP.HYPERLIQUID": 0.0001,
+                 "SOL-PERP.HYPERLIQUID": 0.01, "XRP-PERP.HYPERLIQUID": 1.0,
+                 "HYPE-PERP.HYPERLIQUID": 0.01}
 
 
 def log(msg: str) -> None:
@@ -143,7 +146,8 @@ def place(st: dict, symbol: str, side: str, notional: float, price: float) -> bo
     if side == "buy":
         order["notional"] = f"{notional:.2f}"
     else:
-        qty = notional / price
+        inc = QTY_INCREMENT.get(symbol, 0.0001)
+        qty = math.floor((notional / price) / inc) * inc
         order["qty"] = f"{qty:.8f}".rstrip("0").rstrip(".") or "0"
     try:
         acc = http_json(API + "/v1/orders", order, key=KEY)

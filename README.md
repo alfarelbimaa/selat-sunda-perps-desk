@@ -19,7 +19,7 @@ scored by MPPM (gamma = 10) over eight UTC calendar-day splits.
   a mean-reversion trim when a sharp 15-minute counter-move fights the
   4h trend. Long or short, whichever the tape says.
 - **Sizing**: gross exposure scales with signal strength, capped near
-  1.2x equity (0.45x per asset), orders chunked at $500 — far under the
+  1.2x equity (0.45x per asset), orders chunked at $250 — far under the
   25%-of-equity single-order cap. Adverse funding above 0.01%/h cuts an
   asset's target by 30%.
 - **UTC-day risk rails** (gamma = 10 punishes big daily swings): profit
